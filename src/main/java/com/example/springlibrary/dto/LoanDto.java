@@ -1,4 +1,10 @@
 package com.example.springlibrary.dto;
 
-public record LoanDto() {
+import java.time.LocalDate;
+
+public record LoanDto(Long id,
+                      Long userId,
+                      Long bookId,
+                      LocalDate loanDate,
+                      LocalDate returnDate) {
 }

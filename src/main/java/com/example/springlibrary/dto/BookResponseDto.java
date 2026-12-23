@@ -1,4 +1,12 @@
 package com.example.springlibrary.dto;
 
-public record BookResponseDto() {
+import java.util.List;
+
+public record BookResponseDto(Long id,
+                              String title,
+                              Integer publicationYear,
+                              Integer totalCopies,
+                              Integer availableCopies,
+                              String genreName,
+                              List<String> authorNames) {
 }
