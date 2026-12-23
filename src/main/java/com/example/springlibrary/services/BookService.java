@@ -1,0 +1,68 @@
+package com.example.springlibrary.services;
+
+import com.example.springlibrary.dto.BookRequestDto;
+import com.example.springlibrary.dto.BookResponseDto;
+import com.example.springlibrary.entities.Author;
+import com.example.springlibrary.entities.Book;
+import com.example.springlibrary.entities.Genre;
+import com.example.springlibrary.repositories.AuthorRepository;
+import com.example.springlibrary.repositories.BookRepository;
+import com.example.springlibrary.repositories.GenreRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class BookService {
+
+    private final BookRepository bookRepository;
+    private final GenreRepository genreRepository;
+    private final AuthorRepository authorRepository;
+
+    public List<BookResponseDto> getAllBooks() {
+        return bookRepository.findAll().stream()
+                .map(this::toResponseDto)
+                .toList();
+    }
+
+    @Transactional
+    public BookResponseDto createBook(BookRequestDto dto) {
+        Genre genre = genreRepository.findById(dto.genreId())
+                .orElseThrow(() -> new RuntimeException("Жанр не найден"));
+        List<Author> authors = authorRepository.findAllById(dto.authorIds());
+
+        Book book = new Book();
+        book.setTitle(dto.title());
+        book.setPublicationYear(dto.publicationYear());
+        book.setTotalCopies(dto.totalCopies());
+        book.setAvailableCopies(dto.availableCopies() != null ? dto.availableCopies() : dto.totalCopies());
+        book.setGenre(genre);
+        book.setAuthors(authors);
+
+        return toResponseDto(bookRepository.save(book));
+    }
+
+    public void deleteBook(Long id) {
+        bookRepository.deleteById(id);
+    }
+
+    private BookResponseDto toResponseDto(Book book) {
+        String genreName = book.getGenre() != null ? book.getGenre().getName() : null;
+        List<String> authorNames = book.getAuthors() != null
+                ? book.getAuthors().stream().map(Author::getFullName).toList()
+                : List.of();
+
+        return new BookResponseDto(
+                book.getId(),
+                book.getTitle(),
+                book.getPublicationYear(),
+                book.getTotalCopies(),
+                book.getAvailableCopies(),
+                genreName,
+                authorNames
+        );
+    }
+}
