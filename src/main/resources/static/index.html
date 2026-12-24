@@ -2,192 +2,421 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Библиотека — Панель управления</title>
-    <link href="https://jsdelivr.net" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
 </head>
-<body class="bg-light">
+<body>
 
-<div class="container py-4">
-    <h1 class="mb-4">📚 Система управления библиотекой</h1>
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h1 style="margin: 0;">📚 Система управления библиотекой</h1>
+        <div style="display: flex; align-items: center; gap: 10px; background: #fff; padding: 8px 14px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
+            <span style="font-size: 14px; font-weight: 600;">Режим роли:</span>
+            <select id="currentRole" onchange="onRoleChange()" style="min-width: 150px;">
+                <option value="ADMIN">Администратор</option>
+                <option value="MANAGER">Менеджер</option>
+                <option value="USER">Читатель</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="errorBox" class="status-msg"></div>
 
     <!-- Вкладки -->
-    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#books-tab">Книги</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#catalog-tab">Жанры и Авторы</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#loans-tab">Выдача книг</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#users-tab">Читатели</button></li>
-    </ul>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('books-tab', this)">Книги</button>
+        <button class="tab-btn" onclick="openTab('catalog-tab', this)">Жанры и Авторы</button>
+        <button class="tab-btn" onclick="openTab('loans-tab', this)">Выдача книг</button>
+        <button class="tab-btn" onclick="openTab('users-tab', this)">Читатели и Роли</button>
+    </div>
 
-    <div class="tab-content">
-        <!-- ВКЛАДКА 1: КНИГИ -->
-        <div class="tab-pane fade show active" id="books-tab">
-            <div class="card p-3 mb-4 shadow-sm">
-                <h5>Добавить книгу</h5>
-                <div class="row g-2">
-                    <div class="col-md-3"><input id="bookTitle" class="form-control" placeholder="Название книги"></div>
-                    <div class="col-md-2"><input id="bookYear" type="number" class="form-control" placeholder="Год издания"></div>
-                    <div class="col-md-2"><input id="bookCopies" type="number" class="form-control" placeholder="Кол-во экз."></div>
-                    <div class="col-md-2"><select id="bookGenreSelect" class="form-select"><option value="">Выберите жанр...</option></select></div>
-                    <div class="col-md-2"><select id="bookAuthorSelect" class="form-select"><option value="">Выберите автора...</option></select></div>
-                    <div class="col-md-1"><button onclick="addBook()" class="btn btn-primary w-100">+</button></div>
-                </div>
-            </div>
-
-            <table class="table table-bordered bg-white shadow-sm">
-                <thead class="table-dark">
-                <tr>
-                    <th>ID</th><th>Название</th><th>Год</th><th>Жанр</th><th>Авторы</th><th>Доступно / Всего</th><th>Действие</th>
-                </tr>
-                </thead>
-                <tbody id="booksTable"></tbody>
-            </table>
-        </div>
-
-        <!-- ВКЛАДКА 2: ЖАНРЫ И АВТОРЫ -->
-        <div class="tab-pane fade" id="catalog-tab">
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="card p-3 shadow-sm">
-                        <h5>Жанры</h5>
-                        <div class="input-group mb-3">
-                            <input id="genreName" class="form-control" placeholder="Новый жанр">
-                            <button onclick="addGenre()" class="btn btn-success">Добавить</button>
-                        </div>
-                        <ul id="genresList" class="list-group"></ul>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card p-3 shadow-sm">
-                        <h5>Авторы</h5>
-                        <div class="input-group mb-3">
-                            <input id="authorName" class="form-control" placeholder="ФИО автора">
-                            <button onclick="addAuthor()" class="btn btn-success">Добавить</button>
-                        </div>
-                        <ul id="authorsList" class="list-group"></ul>
-                    </div>
-                </div>
+    <!-- ВКЛАДКА 1: КНИГИ -->
+    <div class="tab-pane active" id="books-tab">
+        <div class="card manager-only">
+            <h5>Добавить книгу (Менеджер / Админ)</h5>
+            <div class="form-row">
+                <input id="bookTitle" placeholder="Название книги">
+                <input id="bookYear" type="number" placeholder="Год издания">
+                <input id="bookCopies" type="number" placeholder="Кол-во экз.">
+                <select id="bookGenreSelect">
+                    <option value="">Выберите жанр...</option>
+                </select>
+                <select id="bookAuthorSelect">
+                    <option value="">Выберите автора...</option>
+                </select>
+                <button onclick="addBook()" class="btn btn-primary">Добавить</button>
             </div>
         </div>
 
-        <!-- ВКЛАДКА 3: ВЫДАЧА КНИГ -->
-        <div class="tab-pane fade" id="loans-tab">
-            <div class="card p-3 mb-4 shadow-sm">
-                <h5>Выдать книгу читателю</h5>
-                <div class="row g-2">
-                    <div class="col-md-5"><select id="loanUserSelect" class="form-select"><option value="">Выберите читателя...</option></select></div>
-                    <div class="col-md-5"><select id="loanBookSelect" class="form-select"><option value="">Выберите книгу...</option></select></div>
-                    <div class="col-md-2"><button onclick="borrowBook()" class="btn btn-warning w-100">Выдать</button></div>
-                </div>
-            </div>
-            <table class="table table-bordered bg-white shadow-sm">
-                <thead class="table-dark">
-                <tr><th>ID выдачи</th><th>ID Читателя</th><th>ID Книги</th><th>Дата выдачи</th><th>Дата возврата</th><th>Действие</th></tr>
-                </thead>
-                <tbody id="loansTable"></tbody>
-            </table>
-        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Год</th>
+                <th>Жанр</th>
+                <th>Авторы</th>
+                <th>Доступно / Всего</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody id="booksTable"></tbody>
+        </table>
+    </div>
 
-        <!-- ВКЛАДКА 4: ЧИТАТЕЛИ -->
-        <div class="tab-pane fade" id="users-tab">
-            <div class="card p-3 mb-4 shadow-sm">
-                <h5>Регистрация читателя</h5>
-                <div class="row g-2">
-                    <div class="col-md-4"><input id="userName" class="form-control" placeholder="ФИО"></div>
-                    <div class="col-md-4"><input id="userEmail" class="form-control" placeholder="Email"></div>
-                    <div class="col-md-2"><input id="userPass" type="password" class="form-control" placeholder="Пароль"></div>
-                    <div class="col-md-2"><button onclick="addUser()" class="btn btn-primary w-100">Создать</button></div>
+    <!-- ВКЛАДКА 2: ЖАНРЫ И АВТОРЫ -->
+    <div class="tab-pane" id="catalog-tab">
+        <div class="grid-2">
+            <div class="card">
+                <h5>Жанры</h5>
+                <div class="form-row manager-only">
+                    <input id="genreName" placeholder="Новый жанр">
+                    <button onclick="addGenre()" class="btn btn-success">Добавить</button>
                 </div>
+                <ul id="genresList" class="list-group"></ul>
             </div>
-            <ul id="usersList" class="list-group shadow-sm"></ul>
+            <div class="card">
+                <h5>Авторы</h5>
+                <div class="form-row manager-only">
+                    <input id="authorName" placeholder="ФИО автора">
+                    <button onclick="addAuthor()" class="btn btn-success">Добавить</button>
+                </div>
+                <ul id="authorsList" class="list-group"></ul>
+            </div>
         </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: ВЫДАЧА КНИГ -->
+    <div class="tab-pane" id="loans-tab">
+        <div class="card manager-only">
+            <h5>Выдать книгу читателю (Менеджер / Админ)</h5>
+            <div class="form-row">
+                <select id="loanUserSelect">
+                    <option value="">Выберите читателя...</option>
+                </select>
+                <select id="loanBookSelect">
+                    <option value="">Выберите книгу...</option>
+                </select>
+                <button onclick="borrowBook()" class="btn btn-warning">Выдать</button>
+            </div>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>ID выдачи</th>
+                <th>ID Читателя</th>
+                <th>ID Книги</th>
+                <th>Дата выдачи</th>
+                <th>Дата возврата</th>
+                <th>Действие</th>
+            </tr>
+            </thead>
+            <tbody id="loansTable"></tbody>
+        </table>
+    </div>
+
+    <!-- ВКЛАДКА 4: ЧИТАТЕЛИ И УПРАВЛЕНИЕ РОЛЯМИ -->
+    <div class="tab-pane" id="users-tab">
+        <div class="card">
+            <h5>Регистрация пользователя</h5>
+            <div class="form-row">
+                <input id="userName" placeholder="ФИО">
+                <input id="userEmail" placeholder="Email">
+                <input id="userPass" type="password" placeholder="Пароль">
+                <select id="userRoleSelect" class="admin-only">
+                    <option value="USER">Читатель (USER)</option>
+                    <option value="MANAGER">Менеджер (MANAGER)</option>
+                    <option value="ADMIN">Админ (ADMIN)</option>
+                </select>
+                <button onclick="addUser()" class="btn btn-primary">Создать</button>
+            </div>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Email</th>
+                <th>Текущая роль</th>
+                <th>Управление (Админ)</th>
+            </tr>
+            </thead>
+            <tbody id="usersTable"></tbody>
+        </table>
     </div>
 </div>
 
-<script src="https://jsdelivr.net"></script>
 <script>
-    async function loadAll() {
-        // Загрузка жанров
-        const genres = await (await fetch('/api/genres')).json();
-        document.getElementById('genresList').innerHTML = genres.map(g => `<li class="list-group-item">${g.id}. ${g.name}</li>`).join('');
-        document.getElementById('bookGenreSelect').innerHTML = '<option value="">Жанр...</option>' + genres.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+    function getRole() {
+        return document.getElementById('currentRole').value;
+    }
 
-        // Загрузка авторов
-        const authors = await (await fetch('/api/authors')).json();
-        document.getElementById('authorsList').innerHTML = authors.map(a => `<li class="list-group-item">${a.id}. ${a.fullName}</li>`).join('');
-        document.getElementById('bookAuthorSelect').innerHTML = '<option value="">Автор...</option>' + authors.map(a => `<option value="${a.id}">${a.fullName}</option>`).join('');
+    function onRoleChange() {
+        const role = getRole();
+        const isManager = role === 'ADMIN' || role === 'MANAGER';
+        const isAdmin = role === 'ADMIN';
 
-        // Загрузка книг
-        const books = await (await fetch('/api/books')).json();
-        document.getElementById('booksTable').innerHTML = books.map(b => `
-            <tr>
-                <td>${b.id}</td>
-                <td>${b.title}</td>
-                <td>${b.publicationYear || '-'}</td>
-                <td>${b.genreName || '-'}</td>
-                <td>${(b.authorNames || []).join(', ')}</td>
-                <td><b>${b.availableCopies}</b> / ${b.totalCopies}</td>
-                <td><button onclick="deleteBook(${b.id})" class="btn btn-sm btn-danger">Удалить</button></td>
-            </tr>`).join('');
-        document.getElementById('loanBookSelect').innerHTML = '<option value="">Книга...</option>' + books.map(b => `<option value="${b.id}">${b.title} (дост: ${b.availableCopies})</option>`).join('');
+        document.querySelectorAll('.manager-only').forEach(el => {
+            el.style.display = isManager ? '' : 'none';
+        });
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.style.display = isAdmin ? '' : 'none';
+        });
+        loadAll();
+    }
 
-        // Загрузка пользователей
-        const users = await (await fetch('/api/users')).json();
-        document.getElementById('usersList').innerHTML = users.map(u => `<li class="list-group-item">${u.id}. ${u.fullName} (${u.email}) — [${u.role}]</li>`).join('');
-        document.getElementById('loanUserSelect').innerHTML = '<option value="">Читатель...</option>' + users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('');
+    function openTab(tabId, btn) {
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
 
-        // Загрузка выдач
-        const loans = await (await fetch('/api/loans')).json();
-        document.getElementById('loansTable').innerHTML = loans.map(l => `
-            <tr>
-                <td>${l.id}</td><td>${l.userId}</td><td>${l.bookId}</td><td>${l.loanDate}</td>
-                <td>${l.returnDate || '<span class="badge bg-warning text-dark">На руках</span>'}</td>
-                <td>${!l.returnDate ? `<button onclick="returnBook(${l.id})" class="btn btn-sm btn-success">Вернуть</button>` : '✅'}</td>
-            </tr>`).join('');
+    function showError(msg) {
+        const box = document.getElementById('errorBox');
+        box.textContent = msg;
+        box.style.display = 'block';
+        setTimeout(() => box.style.display = 'none', 5000);
+    }
+
+    async function apiFetch(url, options = {}) {
+        const headers = { ...(options.headers || {}), 'X-User-Role': getRole() };
+        const response = await fetch(url, { ...options, headers });
+        if (!response.ok) {
+            const text = await response.text();
+            let message = text || response.statusText;
+            try {
+                const json = JSON.parse(text);
+                if (json.message) message = json.message;
+            } catch (_) {}
+            throw new Error(`Ошибка ${response.status}: ${message}`);
+        }
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+            return response.json();
+        }
+        return null;
+    }
+
+    async function loadGenres() {
+        try {
+            const genres = await apiFetch('/api/genres');
+            document.getElementById('genresList').innerHTML = genres
+                .map(g => `<li>${g.id}. ${g.name}</li>`).join('');
+            document.getElementById('bookGenreSelect').innerHTML = '<option value="">Выберите жанр...</option>' +
+                genres.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+        } catch (e) { console.error(e); }
+    }
+
+    async function loadAuthors() {
+        try {
+            const authors = await apiFetch('/api/authors');
+            document.getElementById('authorsList').innerHTML = authors
+                .map(a => `<li>${a.id}. ${a.fullName}</li>`).join('');
+            document.getElementById('bookAuthorSelect').innerHTML = '<option value="">Выберите автора...</option>' +
+                authors.map(a => `<option value="${a.id}">${a.fullName}</option>`).join('');
+        } catch (e) { console.error(e); }
+    }
+
+    async function loadBooks() {
+        try {
+            const books = await apiFetch('/api/books');
+            const role = getRole();
+            const isManager = role === 'ADMIN' || role === 'MANAGER';
+            const isAdmin = role === 'ADMIN';
+
+            document.getElementById('booksTable').innerHTML = books.map(b => `
+                <tr>
+                    <td>${b.id}</td>
+                    <td>${b.title}</td>
+                    <td>${b.publicationYear || '-'}</td>
+                    <td>${b.genreName || '-'}</td>
+                    <td>${(b.authorNames || []).join(', ')}</td>
+                    <td><b>${b.availableCopies}</b> / ${b.totalCopies}</td>
+                    <td style="display: flex; gap: 6px;">
+                        ${isManager ? `<button onclick="addBookCopy(${b.id})" class="btn btn-success btn-sm">+1 экз.</button>` : ''}
+                        ${isAdmin ? `<button onclick="deleteBook(${b.id})" class="btn btn-danger">Удалить</button>` : ''}
+                        ${!isManager && !isAdmin ? '<span style="color:#888;">Только просмотр</span>' : ''}
+                    </td>
+                </tr>`).join('');
+            document.getElementById('loanBookSelect').innerHTML = '<option value="">Выберите книгу...</option>' +
+                books.map(b => `<option value="${b.id}">${b.title} (дост: ${b.availableCopies})</option>`).join('');
+        } catch (e) { console.error(e); }
+    }
+
+ async function loadUsers() {
+        try {
+            const users = await apiFetch('/api/users');
+            const isAdmin = getRole() === 'ADMIN';
+
+            document.getElementById('usersTable').innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.fullName}</td>
+                    <td>${u.email}</td>
+                    <td><span class="badge">${u.role}</span></td>
+                    <td style="display: flex; gap: 6px;">
+                        ${isAdmin ? `
+                            <select onchange="changeRole(${u.id}, this.value)" style="min-width: 120px; padding: 4px 8px;">
+                                <option value="USER" ${u.role === 'USER' ? 'selected' : ''}>USER</option>
+                                <option value="MANAGER" ${u.role === 'MANAGER' ? 'selected' : ''}>MANAGER</option>
+                                <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+                            </select>
+                            <button onclick="deleteUser(${u.id})" class="btn btn-danger">Удалить</button>
+                        ` : '<span style="color:#888;">Нет доступа</span>'}
+                    </td>
+                </tr>`).join('');
+
+            document.getElementById('loanUserSelect').innerHTML = '<option value="">Выберите читателя...</option>' +
+                users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('');
+        } catch (e) { console.error(e); }
+    }
+
+    async function loadLoans() {
+        try {
+            const loans = await apiFetch('/api/loans');
+            const isManager = getRole() === 'ADMIN' || getRole() === 'MANAGER';
+
+            document.getElementById('loansTable').innerHTML = loans.map(l => `
+                <tr>
+                    <td>${l.id}</td>
+                    <td>${l.userId}</td>
+                    <td>${l.bookId}</td>
+                    <td>${l.loanDate}</td>
+                    <td>${l.returnDate || '<span class="badge">На руках</span>'}</td>
+                    <td>${!l.returnDate
+                        ? (isManager ? `<button onclick="returnBook(${l.id})" class="btn btn-success btn-sm">Вернуть</button>` : 'У читателя')
+                        : '✅'}
+                    </td>
+                </tr>`).join('');
+        } catch (e) { console.error(e); }
+    }
+
+    function loadAll() {
+        loadGenres();
+        loadAuthors();
+        loadBooks();
+        loadUsers();
+        loadLoans();
     }
 
     async function addGenre() {
-        await fetch('/api/genres', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: document.getElementById('genreName').value}) });
-        document.getElementById('genreName').value = ''; loadAll();
+        try {
+            const name = document.getElementById('genreName').value.trim();
+            if (!name) return;
+            await apiFetch('/api/genres', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name})
+            });
+            document.getElementById('genreName').value = '';
+            loadGenres();
+        } catch (e) { showError(e.message); }
     }
 
     async function addAuthor() {
-        await fetch('/api/authors', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({fullName: document.getElementById('authorName').value}) });
-        document.getElementById('authorName').value = ''; loadAll();
+        try {
+            const fullName = document.getElementById('authorName').value.trim();
+            if (!fullName) return;
+            await apiFetch('/api/authors', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({fullName})
+            });
+            document.getElementById('authorName').value = '';
+            loadAuthors();
+        } catch (e) { showError(e.message); }
     }
 
     async function addBook() {
-        const body = {
-            title: document.getElementById('bookTitle').value,
-            publicationYear: Number(document.getElementById('bookYear').value),
-            totalCopies: Number(document.getElementById('bookCopies').value),
-            genreId: Number(document.getElementById('bookGenreSelect').value),
-            authorIds: [Number(document.getElementById('bookAuthorSelect').value)]
-        };
-        await fetch('/api/books', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
-        loadAll();
+        try {
+            const genreVal = document.getElementById('bookGenreSelect').value;
+            const authorVal = document.getElementById('bookAuthorSelect').value;
+            const body = {
+                title: document.getElementById('bookTitle').value.trim(),
+                publicationYear: Number(document.getElementById('bookYear').value),
+                totalCopies: Number(document.getElementById('bookCopies').value),
+                genreId: genreVal ? Number(genreVal) : null,
+                authorIds: authorVal ? [Number(authorVal)] : []
+            };
+            await apiFetch('/api/books', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body)
+            });
+            document.getElementById('bookTitle').value = '';
+            document.getElementById('bookYear').value = '';
+            document.getElementById('bookCopies').value = '';
+            loadBooks();
+        } catch (e) { showError(e.message); }
     }
 
-    async function deleteBook(id) { await fetch(`/api/books/${id}`, { method: 'DELETE' }); loadAll(); }
+    async function addBookCopy(id) {
+        try {
+            await apiFetch(`/api/books/${id}/copies?delta=1`, { method: 'PATCH' });
+            loadBooks();
+        } catch (e) { showError(e.message); }
+    }
+
+    async function deleteBook(id) {
+        try {
+            await apiFetch(`/api/books/${id}`, { method: 'DELETE' });
+            loadBooks();
+        } catch (e) { showError(e.message); }
+    }
 
     async function addUser() {
-        const body = {
-            fullName: document.getElementById('userName').value,
-            email: document.getElementById('userEmail').value,
-            password: document.getElementById('userPass').value,
-            role: 'USER'
-        };
-        await fetch('/api/users', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
-        loadAll();
+        try {
+            const role = getRole() === 'ADMIN' ? document.getElementById('userRoleSelect').value : 'USER';
+            const body = {
+                fullName: document.getElementById('userName').value.trim(),
+                email: document.getElementById('userEmail').value.trim(),
+                password: document.getElementById('userPass').value,
+                role: role
+            };
+            await apiFetch('/api/users', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body)
+            });
+            document.getElementById('userName').value = '';
+            document.getElementById('userEmail').value = '';
+            document.getElementById('userPass').value = '';
+            loadUsers();
+        } catch (e) { showError(e.message); }
+    }
+
+    async function changeRole(userId, newRole) {
+        try {
+            await apiFetch(`/api/users/${userId}/role?newRole=${newRole}`, { method: 'PATCH' });
+            loadUsers();
+        } catch (e) { showError(e.message); }
+    }
+
+    async function deleteUser(userId) {
+        try {
+            await apiFetch(`/api/users/${userId}`, { method: 'DELETE' });
+            loadUsers();
+        } catch (e) { showError(e.message); }
     }
 
     async function borrowBook() {
-        const userId = document.getElementById('loanUserSelect').value;
-        const bookId = document.getElementById('loanBookSelect').value;
-        await fetch(`/api/loans/borrow?userId=${userId}&bookId=${bookId}`, { method: 'POST' });
-        loadAll();
+        try {
+            const userId = document.getElementById('loanUserSelect').value;
+            const bookId = document.getElementById('loanBookSelect').value;
+            if (!userId || !bookId) return showError('Выберите читателя и книгу');
+            await apiFetch(`/api/loans/borrow?userId=${userId}&bookId=${bookId}`, { method: 'POST' });
+            loadAll();
+        } catch (e) { showError(e.message); }
     }
 
-    async function returnBook(id) { await fetch(`/api/loans/${id}/return`, { method: 'POST' }); loadAll(); }
+    async function returnBook(id) {
+        try {
+            await apiFetch(`/api/loans/${id}/return`, { method: 'POST' });
+            loadAll();
+        } catch (e) { showError(e.message); }
+    }
 
     loadAll();
 </script>

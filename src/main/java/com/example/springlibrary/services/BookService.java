@@ -9,8 +9,10 @@ import com.example.springlibrary.repositories.AuthorRepository;
 import com.example.springlibrary.repositories.BookRepository;
 import com.example.springlibrary.repositories.GenreRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -31,7 +33,7 @@ public class BookService {
     @Transactional
     public BookResponseDto createBook(BookRequestDto dto) {
         Genre genre = genreRepository.findById(dto.genreId())
-                .orElseThrow(() -> new RuntimeException("Жанр не найден"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Жанр не найден"));
         List<Author> authors = authorRepository.findAllById(dto.authorIds());
 
         Book book = new Book();
@@ -45,8 +47,36 @@ public class BookService {
         return toResponseDto(bookRepository.save(book));
     }
 
+    @Transactional
+    public BookResponseDto changeCopies(Long id, int delta) {
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Книга не найдена"));
+
+        int newTotal = (book.getTotalCopies() != null ? book.getTotalCopies() : 0) + delta;
+        int newAvailable = (book.getAvailableCopies() != null ? book.getAvailableCopies() : 0) + delta;
+
+        if (newTotal < 0 || newAvailable < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Количество экземпляров не может стать отрицательным");
+        }
+
+        book.setTotalCopies(newTotal);
+        book.setAvailableCopies(newAvailable);
+        return toResponseDto(bookRepository.save(book));
+    }
+
+    @Transactional
     public void deleteBook(Long id) {
-        bookRepository.deleteById(id);
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Книга не найдена"));
+
+        boolean hasActiveLoans = book.getLoans() != null && book.getLoans().stream()
+                .anyMatch(loan -> loan.getReturnDate() == null);
+
+        if (hasActiveLoans) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Нельзя удалить книгу, пока она выдана читателю");
+        }
+
+        bookRepository.delete(book);
     }
 
     private BookResponseDto toResponseDto(Book book) {
